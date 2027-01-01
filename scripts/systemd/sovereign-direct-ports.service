@@ -1,0 +1,14 @@
+[Unit]
+Description=Direct ports answer only to the proxy and the home servers
+After=docker.service
+Wants=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/sovereign-direct-ports.sh start
+ExecStop=/usr/local/sbin/sovereign-direct-ports.sh stop
+
+[Install]
+WantedBy=multi-user.target

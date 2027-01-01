@@ -1,0 +1,115 @@
+name: sovereign-observability
+
+# Optional. Nothing here starts until COMPOSE_PROFILES in .env names it:
+#   watch      Uptime Kuma: is it up, and who is told
+#   history    Beszel: load, temperature and traffic over time
+#   logs       Dozzle: read the logs of the containers
+#   launchpad  Homepage: a page of links
+# Limits and why: docs/v2/MONITORING.md
+
+x-small: &small
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "5m"
+      max-file: "2"
+
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:${HOMEPAGE_TAG}
+    <<: *small
+    container_name: homepage
+    profiles: [launchpad]
+    mem_limit: ${HOMEPAGE_MEMORY}
+    cpus: ${MONITORING_CPUS}
+    env_file:
+    - path: ${HOMEPAGE_MONITORING_ENV_FILE}
+      required: false
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: ${HOMEPAGE_ALLOWED_HOSTS}
+      NODE_EXTRA_CA_CERTS: ${HOMEPAGE_NODE_EXTRA_CA_CERTS}
+    ports:
+    - "${HOMEPAGE_PORT}:3000"
+    volumes:
+    - ./homepage:/app/config
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+    - ${HOMEPAGE_INTERNAL_CA_HOST_PATH}:${HOMEPAGE_NODE_EXTRA_CA_CERTS}:ro
+  uptime-kuma:
+    image: louislam/uptime-kuma:${UPTIME_KUMA_TAG}
+    <<: *small
+    container_name: uptime-kuma
+    profiles: [watch]
+    mem_limit: ${UPTIME_KUMA_MEMORY}
+    cpus: ${MONITORING_CPUS}
+    environment:
+      NODE_EXTRA_CA_CERTS: ${UPTIME_KUMA_NODE_EXTRA_CA_CERTS}
+      # Kuma has no OIDC support, so true "one password via LDAP" isn't
+      # possible for it. Instead it trusts the network layer entirely: its
+      # own login is DISABLED and the Authentik forward-auth gate on
+      # status.internal (access-uptime-kuma group) is the only door.
+      # NOTE: Kuma has NO env var to disable auth (UPTIME_KUMA_DISABLE_AUTH
+      # does nothing). It is a DB setting instead:
+      #   setting(key='disableAuth', value='true', type='general') in kuma.db,
+      # then restart the container. Documented in IAM_LDAP_SSO_PLAN.md.
+      # Close the direct port below with scripts/sovereign-kuma-firewall.sh: NPM
+      # runs on another LXC, so it cannot be bound to loopback.
+    ports:
+    - "${UPTIME_KUMA_PORT}:3001"
+    volumes:
+    - uptime_kuma_data:/app/data
+    - ${UPTIME_KUMA_INTERNAL_CA_HOST_PATH}:${UPTIME_KUMA_NODE_EXTRA_CA_CERTS}:ro
+
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:3001/
+      interval: 2m
+      timeout: 10s
+      retries: 3
+      start_period: 1m
+  beszel:
+    image: henrygd/beszel:${BESZEL_TAG}
+    <<: *small
+    container_name: beszel
+    profiles: [history]
+    mem_limit: ${BESZEL_MEMORY}
+    cpus: ${MONITORING_CPUS}
+    ports:
+    - "${BESZEL_PORT}:8090"
+    volumes:
+    - beszel_data:/beszel_data
+
+  beszel-agent:
+    image: henrygd/beszel-agent:${BESZEL_AGENT_TAG}
+    <<: *small
+    container_name: beszel-agent
+    profiles: [history-agent]
+    mem_limit: ${BESZEL_AGENT_MEMORY}
+    cpus: ${MONITORING_CPUS}
+    network_mode: host
+    environment:
+      KEY: ${BESZEL_AGENT_KEY}
+      TOKEN: ${BESZEL_AGENT_TOKEN}
+      HUB_URL: ${BESZEL_AGENT_HUB_URL}
+      SYSTEM_NAME: ${BESZEL_AGENT_SYSTEM_NAME}
+      LISTEN: ${BESZEL_AGENT_LISTEN}
+    volumes:
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  dozzle:
+    image: amir20/dozzle:${DOZZLE_TAG}
+    <<: *small
+    container_name: dozzle
+    profiles: [logs]
+    mem_limit: ${DOZZLE_MEMORY}
+    cpus: ${MONITORING_CPUS}
+    ports:
+    - "${DOZZLE_PORT}:8080"
+    volumes:
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+volumes:
+  uptime_kuma_data:
+  beszel_data:

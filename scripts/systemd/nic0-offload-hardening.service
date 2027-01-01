@@ -1,0 +1,12 @@
+[Unit]
+Description=Disable unstable e1000e offloads on nic0
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/ethtool -K nic0 tso off gso off gro off
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

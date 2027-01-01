@@ -1,0 +1,32 @@
+[Unit]
+Description=Momo dashboard (pannello web di hermes-agent + le nostre sette schede)
+After=network-online.target momo-gateway.service
+Wants=network-online.target
+
+[Service]
+# httpx e certifi si portano il PROPRIO elenco di CA e ignorano quello di
+# sistema: senza queste due righe il pannello non verifica auth.internal e il
+# login OIDC muore con CERTIFICATE_VERIFY_FAILED, mentre curl dallo stesso
+# container funziona benissimo - il che manda a cercare nel posto sbagliato.
+Environment=SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+Environment=REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+Type=simple
+User=root
+Environment=HOME=/opt/momo/home
+Environment=HERMES_HOME=/opt/momo/home/.hermes
+Environment=SOVEREIGN_HERMES_DIR=/opt/sovereign
+Environment=PATH=/opt/node/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=/opt/hermes-agent-study
+# --skip-build: il dist e gia compilato in hermes_cli/web_dist, e ricompilare
+#   a ogni avvio del servizio significherebbe dipendere da npm per far partire
+#   un pannello.
+# --host 0.0.0.0: fuori dal loopback il loro codice PRETENDE un provider di
+#   autenticazione e si rifiuta di partire (fail closed, ed e giusto cosi).
+#   Chi lo pubblica lo fa da NPM, non slegando questa riga.
+ExecStart=/opt/momo/venv/bin/hermes dashboard --host 0.0.0.0 --port 9119 --skip-build --no-open
+Restart=on-failure
+RestartSec=10s
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

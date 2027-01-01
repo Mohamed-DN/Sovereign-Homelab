@@ -1,0 +1,6 @@
+# Copy to /etc/sovereign/direct-ports.conf on the machine that runs the programs.
+allow 192.0.2.11    # proxy
+allow 192.0.2.5   # Proxmox host
+3001 docker         # Uptime Kuma
+8088 docker         # Dozzle
+9000 docker         # Authentik

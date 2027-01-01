@@ -1,0 +1,9 @@
+[Unit]
+Description=Audit Sovereign Homelab certificate expiry and trigger safe internal renewals
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=WARN_DAYS=30
+ExecStart=/usr/local/sbin/sovereign-cert-expiry-audit

@@ -1,0 +1,50 @@
+#!/usr/bin/python3 -I
+"""telegram-collega: connect the home's notices to a Telegram bot.
+The token is typed unseen and never shown. Only the person who sends the bot the
+code printed here is accepted; the bot writes to that chat alone."""
+import getpass, os, re, secrets, sys, time
+from pathlib import Path
+sys.path.insert(0, os.environ.get("DOOR_DIR", "/opt/sovereign-alert-relay"))
+import telegram_door as door
+
+def stop(text):
+    print(text + "\nNon ho cambiato niente."); raise SystemExit(1)
+
+def save(path, value):
+    tmp = Path(str(path) + ".new")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f: f.write(value)
+    os.replace(tmp, path)
+
+def main():
+    if not sys.stdin.isatty(): stop("Va lanciato a mano, da un terminale.")
+    token = getpass.getpass("Incolla il token del bot e premi Invio (non si vede): ").strip()
+    if not re.fullmatch(r"\d{6,12}:[A-Za-z0-9_-]{30,50}", token): stop("Non sembra un token di Telegram.")
+    me = door.call(token, "getMe", {})
+    if not me.get("ok"): stop(f"Telegram non lo accetta: {me.get('description')}")
+    hook = door.call(token, "getWebhookInfo", {})
+    if (hook.get("result") or {}).get("url"): stop("Questo bot e gia usato da un altro programma: creane uno solo per gli avvisi.")
+    code = f"{secrets.randbelow(10**6):06d}"
+    print(f"\nBot trovato: @{me['result']['username']}\nAprilo su Telegram, premi Start (Avvia) e scrivigli questo codice: {code}\nAspetto 5 minuti...", flush=True)
+    offset, chat, end = 0, None, time.time() + 300
+    while chat is None and time.time() < end:
+        got = door.call(token, "getUpdates", {"offset": offset, "timeout": 20, "allowed_updates": ["message"]}, timeout=30)
+        if not got.get("ok"):
+            if got.get("error_code") == 409: stop("Un altro programma sta gia usando questo bot: creane uno solo per gli avvisi.")
+            time.sleep(3); continue
+        for update in got["result"]:
+            offset = update["update_id"] + 1
+            message = update.get("message") or {}
+            if (message.get("chat") or {}).get("type") == "private" and code in str(message.get("text", "")):
+                chat = message["chat"]["id"]
+    if chat is None: stop("Il codice non e arrivato.")
+    door.call(token, "getUpdates", {"offset": offset, "timeout": 0})
+    test = door.call(token, "sendMessage", {"chat_id": chat, "text": "✅ Collegato. Da ora gli avvisi di casa arrivano qui."})
+    if not test.get("ok"): stop(f"La prova non e partita: {test.get('description')}")
+    for rule in door.CALLERS.values():
+        if not rule["file"].exists(): save(rule["file"], secrets.token_urlsafe(32))
+    save(door.TOKEN_FILE, token); save(door.CHAT_FILE, str(chat))
+    print("Fatto. Su Telegram trovi il messaggio di prova. La mail non viene piu usata per i tuoi avvisi.")
+
+try: main()
+except (KeyboardInterrupt, EOFError): stop("\nInterrotto.")

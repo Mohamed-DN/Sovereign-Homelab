@@ -1,0 +1,41 @@
+name: checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  repository:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Nothing private
+        run: python3 scripts/check-public.py
+      - name: List of services
+        run: python3 scripts/catalog.py check
+      - name: Python
+        run: |
+          python3 -m compileall -q scripts
+          python3 -m unittest discover -s scripts/tests -v
+      - name: Assistant
+        env:
+          PYTHONPATH: scripts/momo:scripts/hermes:scripts
+        # test_llm_stage, test_plugin_wiring and test_tool_visibility need the assistant installed on the machine
+        run: |
+          for file in scripts/hermes/tests/test_*.py scripts/momo/tests/test_memoria_automatica.py; do
+            echo "== $file"
+            python3 "$file"
+          done
+      - name: Shell
+        run: |
+          git ls-files -z '*.sh' | xargs -0 -n1 bash -n
+          shellcheck --severity=error $(git ls-files '*.sh')
+      - name: Links, names, versions, Compose
+        shell: pwsh
+        run: ./scripts/validate-repository.ps1

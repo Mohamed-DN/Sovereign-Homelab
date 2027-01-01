@@ -1,0 +1,65 @@
+{
+  "as_of": "2026-12-26",
+  "states": {
+    "live": "runs at home",
+    "leaving": "runs at home until its successor has taken over",
+    "ready": "built and tried, not switched on at home",
+    "lab": "works on a trial machine only",
+    "planned": "decided or proposed, not built",
+    "off": "switched off at home, data kept"
+  },
+  "services": [
+    {"name": "NeroNet", "group": "Nero", "state": "live", "for": "Private network and its console", "after": "Headscale and Tailscale", "note": "Under development, no outside audit"},
+    {"name": "NeroID", "group": "Nero", "state": "live", "for": "People, keys and who may open what", "after": "Authentik", "note": "Server and pages run. No program signs in through it yet"},
+    {"name": "NeroFS", "group": "Nero", "state": "live", "for": "File server, shared folder, old versions", "after": "", "note": "Files on the phone through its SMB bridge"},
+    {"name": "Sign-in to NeroFS and NeroNet through NeroID", "group": "Nero", "state": "ready", "for": "One key for the consoles", "after": "", "note": "Each keeps its own owner and works without NeroID"},
+    {"name": "Door before programs without a sign-in", "group": "Nero", "state": "ready", "for": "NeroID asks before the proxy lets anybody through", "after": "Authentik forward sign-in", "note": "Uptime Kuma goes first"},
+    {"name": "File space for one person", "group": "Nero", "state": "ready", "for": "Ask in NeroNet, get a space in NeroFS", "after": "", "note": ""},
+    {"name": "Requests from outside", "group": "Nero", "state": "lab", "for": "Somebody without an account asks, an owner answers", "after": "", "note": ""},
+    {"name": "Own page with services", "group": "Nero", "state": "lab", "for": "What I may open, and a button to ask for more", "after": "User part of the master dashboard", "note": "In NeroID"},
+    {"name": "Notices on Telegram", "group": "Nero", "state": "ready", "for": "One bot tells the owner, outgoing only", "after": "Mail from the alert relay", "note": "Waits for the owner to link the bot"},
+    {"name": "Several machines", "group": "Nero", "state": "planned", "for": "Going on when one machine is off", "after": "", "note": "Only when there are more servers"},
+
+    {"name": "Master dashboard", "group": "Core", "stack": "", "state": "live", "for": "Control room of the owner: machines, backups, restarts", "after": "", "note": "The one at home differs in small things"},
+    {"name": "AdGuard Home", "group": "Core", "stack": "core-network", "state": "live", "for": "Names and filter", "after": "", "note": "Own sign-in stays, as the way in when NeroID is off"},
+    {"name": "Nginx Proxy Manager", "group": "Core", "stack": "core-network", "state": "live", "for": "HTTPS and names", "after": "", "note": "Own sign-in stays. The stack npm is the same program alone"},
+    {"name": "Headscale and Headplane", "group": "Core", "stack": "core-network", "state": "leaving", "for": "Private network of version 1", "after": "", "note": "Off when every device is in NeroNet"},
+    {"name": "Authentik", "group": "Core", "stack": "identity", "state": "leaving", "for": "Sign-in of version 1", "after": "", "note": "Off when every program has moved, and the owner says so"},
+    {"name": "Smallstep CA", "group": "Core", "stack": "internal-ca", "state": "live", "for": "Certificates of .internal names", "after": "", "note": ""},
+    {"name": "Trust portal", "group": "Core", "stack": "trust-portal", "state": "live", "for": "Makes a new device trust them", "after": "", "note": ""},
+    {"name": "CrowdSec", "group": "Core", "stack": "security", "state": "live", "for": "Watches who knocks at the proxy", "after": "", "note": ""},
+    {"name": "Proxmox Backup Server", "group": "Core", "stack": "", "state": "off", "for": "Copies of whole machines", "after": "", "note": "Decision of the owner open"},
+
+    {"name": "Immich", "group": "Apps", "stack": "immich", "state": "live", "for": "Photos", "after": "", "note": "4.0.0. Emergency restore: stack immich-restore"},
+    {"name": "Vaultwarden", "group": "Apps", "stack": "vaultwarden", "state": "live", "for": "Passwords", "after": "", "note": "Keeps its master password"},
+    {"name": "Obsidian sync", "group": "Apps", "stack": "obsidian", "state": "live", "for": "Notes", "after": "", "note": "Keeps its own password"},
+    {"name": "Paperless", "group": "Apps", "stack": "paperless", "state": "live", "for": "Papers", "after": "", "note": ""},
+    {"name": "Jellyfin", "group": "Apps", "stack": "jellyfin", "state": "live", "for": "Films and music", "after": "", "note": "Next major version changes the database without a way back"},
+    {"name": "Forgejo", "group": "Apps", "stack": "forgejo", "state": "live", "for": "Git", "after": "", "note": "Upgrade needs a plan of its own"},
+    {"name": "Syncthing", "group": "Apps", "stack": "syncthing", "state": "live", "for": "Folders between devices", "after": "", "note": ""},
+    {"name": "SearXNG", "group": "Apps", "stack": "searxng", "state": "live", "for": "Search", "after": "", "note": "Momo needs it"},
+    {"name": "Nextcloud", "group": "Apps", "stack": "nextcloud", "state": "off", "for": "Files and calendar", "after": "", "note": "Decision of the owner open"},
+    {"name": "Home Assistant", "group": "Apps", "stack": "", "state": "off", "for": "Things in the house", "after": "", "note": "Decision of the owner open"},
+    {"name": "FreshRSS", "group": "Apps", "stack": "freshrss", "state": "off", "for": "News", "after": "", "note": ""},
+    {"name": "Karakeep", "group": "Apps", "stack": "karakeep", "state": "off", "for": "Bookmarks", "after": "", "note": ""},
+    {"name": "RustDesk", "group": "Apps", "stack": "rustdesk", "state": "off", "for": "Screens from afar", "after": "", "note": ""},
+
+    {"name": "Momo", "group": "Assistant", "stack": "hermes-memory", "state": "live", "for": "Assistant on Telegram and momo.internal", "after": "Hermes", "note": "The old Hermes stays on: the dashboard chat uses it"},
+    {"name": "Ollama", "group": "Assistant", "stack": "ai-ollama", "state": "live", "for": "Models at home", "after": "", "note": ""},
+    {"name": "OmniRoute", "group": "Assistant", "stack": "omniroute", "state": "live", "for": "Way to models outside", "after": "", "note": ""},
+
+    {"name": "Uptime Kuma", "group": "Monitoring", "stack": "observability", "profile": "watch", "state": "live", "for": "Is it up", "after": "", "note": "Optional here"},
+    {"name": "Beszel", "group": "Monitoring", "stack": "observability", "profile": "history", "state": "live", "for": "Load, temperature, traffic", "after": "", "note": "Optional here"},
+    {"name": "Dozzle", "group": "Monitoring", "stack": "observability", "profile": "logs", "state": "live", "for": "Logs", "after": "", "note": "Optional here"},
+    {"name": "Homepage", "group": "Monitoring", "stack": "observability", "profile": "launchpad", "state": "off", "for": "Page of links", "after": "", "note": "The dashboard does the same"},
+    {"name": "ntfy", "group": "Monitoring", "stack": "ops-extensions", "profile": "notices", "state": "live", "for": "Notices from programs", "after": "", "note": "Optional here"},
+    {"name": "Scrutiny", "group": "Monitoring", "stack": "ops-extensions", "profile": "disks", "state": "live", "for": "Health of the disks", "after": "", "note": "Optional here"},
+    {"name": "NetAlertX", "group": "Monitoring", "stack": "ops-extensions", "profile": "devices", "state": "live", "for": "Devices in the home network", "after": "", "note": "Optional here"},
+    {"name": "Wazuh", "group": "Monitoring", "stack": "wazuh", "state": "planned", "for": "Security events", "after": "", "note": "Never installed; heavy for one machine"}
+  ],
+  "helper_stacks": {
+    "npm": "Nginx Proxy Manager alone, for a home without the core-network stack",
+    "immich-restore": "Emergency copy of Immich on a PC, never beside the real one",
+    "sovereign-console": "Design study of July 2026, became the master dashboard"
+  }
+}

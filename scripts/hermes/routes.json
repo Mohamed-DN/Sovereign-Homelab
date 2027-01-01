@@ -1,0 +1,42 @@
+[
+  {
+    "name": "veloce",
+    "descrizione": "Domande brevi, risposte immediate",
+    "primary": "pc-owner",
+    "fallback": [
+      "server",
+      "bedrock"
+    ]
+  },
+  {
+    "name": "ragiona",
+    "descrizione": "Problemi difficili, analisi",
+    "primary": "bedrock",
+    "fallback": [
+      "pc-owner"
+    ]
+  },
+  {
+    "name": "codice",
+    "descrizione": "Scrivere o correggere codice",
+    "primary": "pc-owner",
+    "fallback": [
+      "bedrock"
+    ]
+  },
+  {
+    "name": "immagini",
+    "descrizione": "Capire una foto o uno screenshot",
+    "primary": "pc-owner",
+    "fallback": []
+  },
+  {
+    "name": "privato",
+    "descrizione": "Roba di casa: vault, memoria, impianto",
+    "primary": "pc-owner",
+    "fallback": [
+      "server"
+    ],
+    "solo_privati": true
+  }
+]
